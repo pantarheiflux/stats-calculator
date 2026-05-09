@@ -1,0 +1,510 @@
+﻿<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Статистичний калькулятор</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+        }
+        .calculator {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+        .calculator h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: 'Courier New', monospace;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .hint {
+            font-size: 12px;
+            color: #888;
+            margin-top: 5px;
+        }
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        .results {
+            background: #e8f5e9;
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 20px;
+            display: none;
+        }
+        .results.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .result-item {
+            margin-bottom: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        .result-label {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        .result-value {
+            font-size: 1.8em;
+            color: #667eea;
+            font-weight: bold;
+        }
+        .result-formula {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 5px;
+            font-style: italic;
+        }
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+        }
+        .error.show { display: block; }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        .tab {
+            padding: 10px 20px;
+            background: #e0e0e0;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .tab:hover:not(.active) {
+            background: #d0d0d0;
+        }
+        .section { display: none; }
+        .section.active { display: block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Статистичний калькулятор</h1>
+        <p class="subtitle">Інтерактивні обчислення для студентів</p>
+
+
+        <div class="tabs">
+            <button class="tab active" onclick="showSection('variance')">Дисперсія</button>
+            <button class="tab" onclick="showSection('correlation')">Кореляція Пірсона</button>
+            <button class="tab" onclick="showSection('pvalue')">P-value (t-test)</button>
+        </div>
+
+
+        <!-- Дисперсія -->
+        <div id="variance" class="section active">
+            <div class="calculator">
+                <h2>📈 Обчислення дисперсії та стандартного відхилення</h2>
+                <label for="varData">Введіть дані:</label>
+                <textarea id="varData" rows="4" placeholder="Наприклад: 12, 15, 18, 22, 25, 28, 30"></textarea>
+                <p class="hint">💡 Введіть числа через кому, пробіл або новий рядок</p>
+                <button onclick="calculateVariance()">Обчислити</button>
+                
+                <div id="varError" class="error"></div>
+                
+                <div id="varResults" class="results">
+                    <div class="result-item">
+                        <div class="result-label">Кількість спостережень (n):</div>
+                        <div class="result-value" id="varN">-</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">Середнє (x̄):</div>
+                        <div class="result-value" id="varMean">-</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">Дисперсія (s²):</div>
+                        <div class="result-value" id="varVariance">-</div>
+                        <div class="result-formula">s² = Σ(xᵢ - x̄)² / (n-1)</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">Стандартне відхилення (s):</div>
+                        <div class="result-value" id="varStd">-</div>
+                        <div class="result-formula">s = √s²</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">Коефіцієнт варіації:</div>
+                        <div class="result-value" id="varCV">-</div>
+                        <div class="result-formula">CV = (s / x̄) × 100%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Кореляція -->
+        <div id="correlation" class="section">
+            <div class="calculator">
+                <h2>🔗 Кореляція Пірсона</h2>
+                <label for="corrX">Змінна X:</label>
+                <textarea id="corrX" rows="3" placeholder="Наприклад: 10, 12, 15, 18, 20"></textarea>
+                <label for="corrY" style="margin-top: 15px;">Змінна Y:</label>
+                <textarea id="corrY" rows="3" placeholder="Наприклад: 20, 25, 30, 35, 40"></textarea>
+                <p class="hint">💡 Кількість значень X та Y має бути однаковою</p>
+                <button onclick="calculateCorrelation()">Обчислити</button>
+                
+                <div id="corrError" class="error"></div>
+                
+                <div id="corrResults" class="results">
+                    <div class="result-item">
+                        <div class="result-label">Коефіцієнт кореляції (r):</div>
+                        <div class="result-value" id="corrR">-</div>
+                        <div class="result-formula" id="corrInterpretation"></div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">Коефіцієнт детермінації (r²):</div>
+                        <div class="result-value" id="corrR2">-</div>
+                        <div class="result-formula">Частка дисперсії, що пояснюється моделлю</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- P-value -->
+        <div id="pvalue" class="section">
+            <div class="calculator">
+                <h2>🎯 P-value (одновибірковий t-test)</h2>
+                <label for="pvalData">Вибірка:</label>
+                <textarea id="pvalData" rows="4" placeholder="Наприклад: 105, 110, 108, 112, 115, 107, 109"></textarea>
+                <label for="pvalMu" style="margin-top: 15px;">Гіпотетичне середнє (μ₀):</label>
+                <input type="number" id="pvalMu" value="100" style="width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 14px; margin-top: 5px;">
+                <label for="pvalTail" style="margin-top: 15px;">Тип тесту:</label>
+                <select id="pvalTail" style="width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 14px; margin-top: 5px;">
+                    <option value="two">Двосторонній (≠)</option>
+                    <option value="greater">Односторонній (>)</option>
+                    <option value="less">Односторонній (<)</option>
+                </select>
+                <button onclick="calculatePvalue()">Обчислити</button>
+                
+                <div id="pvalError" class="error"></div>
+                
+                <div id="pvalResults" class="results">
+                    <div class="result-item">
+                        <div class="result-label">t-статистика:</div>
+                        <div class="result-value" id="pvalT">-</div>
+                        <div class="result-formula">t = (x̄ - μ₀) / (s/√n)</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">Ступені свободи (df):</div>
+                        <div class="result-value" id="pvalDf">-</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">P-value:</div>
+                        <div class="result-value" id="pvalP">-</div>
+                        <div class="result-formula" id="pvalConclusion"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // Перемикання вкладок
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+
+        // Допоміжна функція: парсинг чисел
+        function parseNumbers(input) {
+            return input.split(/[\s,;\n]+/)
+                       .map(x => parseFloat(x.trim()))
+                       .filter(x => !isNaN(x));
+        }
+
+
+        // Дисперсія
+        function calculateVariance() {
+            const data = parseNumbers(document.getElementById('varData').value);
+            const errorDiv = document.getElementById('varError');
+            const resultsDiv = document.getElementById('varResults');
+            
+            if (data.length < 2) {
+                errorDiv.textContent = '❌ Потрібно ввести щонайменше 2 числа';
+                errorDiv.classList.add('show');
+                resultsDiv.classList.remove('show');
+                return;
+            }
+            
+            errorDiv.classList.remove('show');
+            
+            const n = data.length;
+            const mean = data.reduce((a, b) => a + b, 0) / n;
+            const variance = data.reduce((sum, x) => sum + Math.pow(x - mean, 2), 0) / (n - 1);
+            const std = Math.sqrt(variance);
+            const cv = (std / mean) * 100;
+            
+            document.getElementById('varN').textContent = n;
+            document.getElementById('varMean').textContent = mean.toFixed(4);
+            document.getElementById('varVariance').textContent = variance.toFixed(4);
+            document.getElementById('varStd').textContent = std.toFixed(4);
+            document.getElementById('varCV').textContent = cv.toFixed(2) + '%';
+            
+            resultsDiv.classList.add('show');
+        }
+
+
+        // Кореляція
+        function calculateCorrelation() {
+            const x = parseNumbers(document.getElementById('corrX').value);
+            const y = parseNumbers(document.getElementById('corrY').value);
+            const errorDiv = document.getElementById('corrError');
+            const resultsDiv = document.getElementById('corrResults');
+            
+            if (x.length < 2 || y.length < 2) {
+                errorDiv.textContent = '❌ Потрібно ввести щонайменше 2 пари значень';
+                errorDiv.classList.add('show');
+                resultsDiv.classList.remove('show');
+                return;
+            }
+            
+            if (x.length !== y.length) {
+                errorDiv.textContent = '❌ Кількість значень X та Y має бути однаковою';
+                errorDiv.classList.add('show');
+                resultsDiv.classList.remove('show');
+                return;
+            }
+            
+            errorDiv.classList.remove('show');
+            
+            const n = x.length;
+            const meanX = x.reduce((a, b) => a + b, 0) / n;
+            const meanY = y.reduce((a, b) => a + b, 0) / n;
+            
+            let numerator = 0;
+            let sumX2 = 0;
+            let sumY2 = 0;
+            
+            for (let i = 0; i < n; i++) {
+                const dx = x[i] - meanX;
+                const dy = y[i] - meanY;
+                numerator += dx * dy;
+                sumX2 += dx * dx;
+                sumY2 += dy * dy;
+            }
+            
+            const r = numerator / Math.sqrt(sumX2 * sumY2);
+            const r2 = r * r;
+            
+            let interpretation = '';
+            if (Math.abs(r) >= 0.7) interpretation = 'Сильна кореляція';
+            else if (Math.abs(r) >= 0.4) interpretation = 'Помірна кореляція';
+            else if (Math.abs(r) >= 0.2) interpretation = 'Слабка кореляція';
+            else interpretation = 'Дуже слабка або відсутня кореляція';
+            
+            if (r > 0) interpretation += ' (пряма)';
+            else if (r < 0) interpretation += ' (обернена)';
+            
+            document.getElementById('corrR').textContent = r.toFixed(4);
+            document.getElementById('corrR2').textContent = r2.toFixed(4);
+            document.getElementById('corrInterpretation').textContent = interpretation;
+            
+            resultsDiv.classList.add('show');
+        }
+
+
+        // P-value (наближене обчислення через t-розподіл)
+        function calculatePvalue() {
+            const data = parseNumbers(document.getElementById('pvalData').value);
+            const mu0 = parseFloat(document.getElementById('pvalMu').value);
+            const tail = document.getElementById('pvalTail').value;
+            const errorDiv = document.getElementById('pvalError');
+            const resultsDiv = document.getElementById('pvalResults');
+            
+            if (data.length < 2) {
+                errorDiv.textContent = '❌ Потрібно ввести щонайменше 2 числа';
+                errorDiv.classList.add('show');
+                resultsDiv.classList.remove('show');
+                return;
+            }
+            
+            errorDiv.classList.remove('show');
+            
+            const n = data.length;
+            const mean = data.reduce((a, b) => a + b, 0) / n;
+            const variance = data.reduce((sum, x) => sum + Math.pow(x - mean, 2), 0) / (n - 1);
+            const std = Math.sqrt(variance);
+            const se = std / Math.sqrt(n);
+            const t = (mean - mu0) / se;
+            const df = n - 1;
+            
+            // Наближене обчислення p-value через t-розподіл
+            const p = tDistributionPValue(t, df, tail);
+            
+            document.getElementById('pvalT').textContent = t.toFixed(4);
+            document.getElementById('pvalDf').textContent = df;
+            document.getElementById('pvalP').textContent = p.toFixed(6);
+            
+            let conclusion = '';
+            if (p < 0.01) conclusion = '✅ p < 0.01: Дуже значущий результат (відхиляємо H₀)';
+            else if (p < 0.05) conclusion = '✅ p < 0.05: Значущий результат (відхиляємо H₀)';
+            else if (p < 0.10) conclusion = '⚠️ p < 0.10: Слабка значущість';
+            else conclusion = '❌ p ≥ 0.05: Не значущий результат (не відхиляємо H₀)';
+            
+            document.getElementById('pvalConclusion').textContent = conclusion;
+            
+            resultsDiv.classList.add('show');
+        }
+
+
+        // Наближене обчислення p-value для t-розподілу
+        function tDistributionPValue(t, df, tail) {
+            // Використовуємо наближення через бета-функцію
+            const x = df / (df + t * t);
+            const p = incompleteBeta(x, df/2, 0.5);
+            
+            if (tail === 'two') {
+                return 2 * (1 - p);
+            } else if (tail === 'greater') {
+                return t > 0 ? (1 - p) : p;
+            } else {
+                return t < 0 ? (1 - p) : p;
+            }
+        }
+
+
+        function incompleteBeta(x, a, b) {
+            // Наближене обчислення неповної бета-функції
+            const bt = Math.exp(gammaln(a + b) - gammaln(a) - gammaln(b) + a * Math.log(x) + b * Math.log(1 - x));
+            
+            if (x < (a + 1) / (a + b + 2)) {
+                return bt * betaCF(x, a, b) / a;
+            } else {
+                return 1 - bt * betaCF(1 - x, b, a) / b;
+            }
+        }
+
+
+        function betaCF(x, a, b) {
+            // continued fraction для бета-функції
+            const MAXIT = 10000;
+            const EPS = 3.0e-7;
+            const FPMIN = 1.0e-30;
+            
+            let qab = a + b;
+            let qap = a + 1.0;
+            let qam = a - 1.0;
+            let c = 1.0;
+            let d = 1.0 - qab * x / qap;
+            if (Math.abs(d) < FPMIN) d = FPMIN;
+            d = 1.0 / d;
+            let h = d;
+            
+            for (let m = 1; m <= MAXIT; m++) {
+                let m2 = 2 * m;
+                let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+                d = 1.0 + aa * d;
+                if (Math.abs(d) < FPMIN) d = FPMIN;
+                c = 1.0 + aa / c;
+                if (Math.abs(c) < FPMIN) c = FPMIN;
+                d = 1.0 / d;
+                h *= d * c;
+                aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+                d = 1.0 + aa * d;
+                if (Math.abs(d) < FPMIN) d = FPMIN;
+                c = 1.0 + aa / c;
+                if (Math.abs(c) < FPMIN) c = FPMIN;
+                d = 1.0 / d;
+                let del = d * c;
+                h *= del;
+                if (Math.abs(del - 1.0) < EPS) break;
+            }
+            return h;
+        }
+
+
+        function gammaln(x) {
+            // Логарифм гамма-функції (наближення Ланцоша)
+            let tmp = x + 4.5;
+            tmp = (x + 0.5) * Math.log(tmp) - tmp;
+            let ser = 1.000000000190015;
+            const cof = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+            for (let j = 0; j < 6; j++) {
+                ser += cof[j] / ++x;
+            }
+            return tmp + Math.log(2.5066282746310005 * ser);
+        }
+    </script>
+</body>
+</html>
